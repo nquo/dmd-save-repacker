@@ -5,7 +5,30 @@
 This is tool can unpack your savegame to json and pack it back.
 Helps to save your time grinding gold or loot for some useful thing (like learning rust for example =)
 
-# Usage
+## Self-hosted web editor
+
+A Go + Vue web app with nested JSON viewing, visual save editing, SQLite sessions and public usage statistics at `/status`.
+
+Build and run from the repository root using Docker Compose:
+
+```sh
+docker compose up --build -d
+```
+
+Or use [Apple Container](https://github.com/apple/container):
+
+```sh
+container system start
+mkdir -p data
+container build -t dmd-save-editor .
+container run -d --name dmd-save-editor -p 8080:8080 -v "$PWD/data:/data" dmd-save-editor
+```
+
+Open http://localhost:8080. SQLite data persists across container restarts. The default session lifetime is 7 days (`SESSION_TTL=168h`).
+
+For local development, build the frontend with `npm ci && npm run build` in `web/`, then run `go run ./cmd/server` in `go/` (Go 1.24+, Node.js 22+).
+
+# CLI usage
 App has only one argument is filename.
 Extension provided filename makes sense, for example ".sav" file 
 will be unpacked as "json", but "json" will be packed back to "sav".

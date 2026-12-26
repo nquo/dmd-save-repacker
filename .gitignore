@@ -1,2 +1,8 @@
 /target
 /.idea
+
+/web/node_modules/
+/web/dist/
+/go/data/
+/go/server
+/data/
