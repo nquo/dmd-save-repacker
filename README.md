@@ -4,6 +4,8 @@
 
 A standalone, self-hosted save editor for Death Must Die. Inspect and modify your game saves in a browser, then download a repacked `.sav` file to use in the game.
 
+**Live demo:** [dmd.quo.ru.net](https://dmd.quo.ru.net) (may be unavailable from time to time).
+
 ## Features
 
 - Drag and drop a `.sav` file or select it manually.
