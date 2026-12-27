@@ -1,21 +1,94 @@
-# Death Must Die save repacker
+# Death Must Die Save Editor
 
-[так же на Русском языке](doc/README_RU.md)
+[На русском языке](doc/README_RU.md)
 
-This is tool can unpack your savegame to json and pack it back.
-Helps to save your time grinding gold or loot for some useful thing (like learning rust for example =)
+A standalone, self-hosted save editor for Death Must Die. Inspect and modify your game saves in a browser, then download a repacked `.sav` file to use in the game.
 
-## Self-hosted web editor
+## Features
 
-A Go + Vue web app with nested JSON viewing, visual save editing, SQLite sessions and public usage statistics at `/status`.
+- Drag and drop a `.sav` file or select it manually.
+- **Raw** — inspect formatted JSON, explore nested JSON sections and search their contents.
+- **Visual** — edit gold, progression, item rarity, tier and affixes; browse equipment by character.
+- Save your changes in SQLite and resume editing using a session link.
+- Download the modified save in the original game format.
+- View aggregate usage statistics at `/status`.
 
-Build and run from the repository root using Docker Compose:
+The Go executable contains the Vue frontend and SQLite driver. A web browser is all you need to use the packaged application.
+
+## Download and run
+
+Download the archive for your operating system from [GitHub Releases](https://github.com/nquo/dmd-save-repacker/releases).
+
+| Platform | Architecture |
+|---|---|
+| macOS | Apple Silicon (ARM64) or Intel (x86-64) |
+| Windows | x86-64 |
+| Linux (including Debian) | x86-64 |
+
+Extract the archive, open a terminal in the extracted directory and run the executable.
+
+**macOS / Linux**
+
+```sh
+./dmd-editor
+```
+
+**Windows (PowerShell)**
+
+```powershell
+.\dmd-editor.exe
+```
+
+Open [http://localhost:8080](http://localhost:8080) in your browser. The default port is **8080**.
+
+To use a different port, pass the `--port` option.
+
+```sh
+./dmd-editor --port 8081
+```
+
+```powershell
+.\dmd-editor.exe --port 8081
+```
+
+The editor listens on the local machine by default. Press Ctrl+C in the terminal to stop the server.
+
+## Where are the save files?
+
+| OS | Save file location |
+|---|---|
+| macOS | `~/Library/Application Support/com.Realm-Archive.Death-Must-Die/Saves/Slot_0.sav` |
+| Windows | `%USERPROFILE%\AppData\LocalLow\Realm Archive\Death Must Die\Saves\Slot_0.sav` |
+
+## How to edit a save
+
+1. Back up your original `.sav` file.
+2. Open the editor and upload your save.
+3. Use the Raw tab to inspect the JSON or the Visual tab to modify game data.
+4. Click **Save changes** to persist your changes, or **Download .sav** to save and download the edited file.
+5. Close the game and replace the original save file with the downloaded file.
+
+For known item properties, see the [affix code reference](doc/Affixes.md).
+
+## Run in Docker
+
+Clone this repository and run the following command from its root directory with Docker Compose installed.
 
 ```sh
 docker compose up --build -d
 ```
 
-Or use [Apple Container](https://github.com/apple/container):
+Open [http://localhost:8080](http://localhost:8080). The Docker volume preserves the SQLite database across container restarts and recreation.
+
+To stop the service:
+
+```sh
+docker compose down
+```
+
+### Apple Container
+
+On a supported macOS system with [Apple Container](https://github.com/apple/container) installed, run the following commands from the repository root.
 
 ```sh
 container system start
@@ -24,85 +97,26 @@ container build -t dmd-save-editor .
 container run -d --name dmd-save-editor -p 8080:8080 -v "$PWD/data:/data" dmd-save-editor
 ```
 
-Open http://localhost:8080. SQLite data persists across container restarts. The default session lifetime is 7 days (`SESSION_TTL=168h`).
+## Configuration and data
 
-For local development, build the frontend with `npm ci && npm run build` in `web/`, then run `go run ./cmd/server` in `go/` (Go 1.24+, Node.js 22+).
+| Setting | Default |
+|---|---|
+| `--port` / `PORT` | `8080` |
+| `--host` / `HOST` | `127.0.0.1` (standalone), `0.0.0.0` (container) |
+| `DB_PATH` | `data/sessions.db` relative to the working directory (standalone), `/data/sessions.db` (container) |
+| `SESSION_TTL` | `168h` (7 days after the last saved change) |
 
-# CLI usage
-App has only one argument is filename.
-Extension provided filename makes sense, for example ".sav" file 
-will be unpacked as "json", but "json" will be packed back to "sav".
+Each session stores the original save and edited JSON locally in SQLite. Keep the session link to return to it. Anyone with that link can access the session.
 
-For the sake of security this app can't overwrite any existing file creating new one instead.
+Expired sessions are cleaned up automatically. The public `/status` page shows aggregate usage counts without collecting IP addresses or geographical data.
 
-## Unpack .sav to .json
-`dmdsave Slot_0.sav`
+## Legacy Rust CLI
 
-## Pack .json to .sav
-`dmdsave result_00.json`
+The original version of this project was a small Rust command-line utility for unpacking `.sav` files to JSON and packing them back. It remains available in the repository.
 
-## Savegame paths
-Game has been written on Unity, so here are paths for save file:
+- [Rust CLI documentation](doc/README_CLI.md)
+- [Rust CLI documentation in Russian](doc/README_CLI_RU.md)
 
-| OS      | path                                                                              |
-|---------|-----------------------------------------------------------------------------------|
-| MacOS   | `~/Library/Application Support/com.Realm-Archive.Death-Must-Die/Saves/Slot_0.sav` |
-| Windows | `\Appdata\LocalLow\Realm Archive\Death Must Die\Saves\Slot_0.sav.`                |                
+## Feedback
 
-## Workflow
-1. Find the file `Slot_0.sav` in your OS
-2. Make a backup this file
-3. Unpack it `dmdsave Slot_0.sav` and get `result_00.json` file
-4. Make any changes in your favourite text editor.
-5. Pack it back `dmdsave result_00.json` and get `result_00.sav` file
-6. Rename it to `Slot_0.sav` manually and replace with this file you original `Slot_0.sav` file
-
-## What can i change in .json file?
-### Add some Gold
-The most harmless game impression hack.
-Open your `result_*.json` and just find the string `Gold`. You will find the string like this:
-```json
-\"Gold\":400}
-```
-Just the put amount of gold you want, pack and put back to saves with `Slot_0.sav` name.
-
-### Modify items
-Every item in game has [Affixes](doc/Affixes.md) you can modify. When you find the item in json file,
-you will see the Affixes json array [], just put new json object {Code:?, Level:?} in it or edit original. Few samples:
-#### Dash Cooldown
-```json
-{\\\"Code\\\":\\\"dcld%\\\",\\\"Levels\\\":10}
-```
-This affix gives you improved cooldown with level 10 (-100% Dash Cooldown). Seems nice for your new boots =)
-#### Skill Summon (Skeleton)
-```json
-{\\\"Code\\\":\\\"ssum4\\\",\\\"Levels\\\":100}
-```
-Skeletal Army fights alongside you (400 skeletons)
-
-#### Shard Pull Area
-```json
-{\\\"Code\\\":\\\"pul\\\",\\\"Levels\\\":200}
-```
-+6000 Shard pull Area
-
-#### How to find item
-Find equipped item by text `BoundToCharacterCode`.
-
-Found item type by text `\\\"Type\\\"`. List of types:
-
-| Type   | Position |
-|--------|----------|
-| Weapon | 0        |
-| Head   | 1        |
-| Torso  | 2        |
-| Hands  | 3        |
-| Waist  | 4        |
-| Feet   | 5        |
-| Ring   | 6        |
-| Amulet | 7        |
-| Relic  | 8        |
-| Jewel  | 9        |
-
-Have a nice play and have fun!
-(tested on version v0.7.1)
+Report bugs or suggest improvements in [GitHub Issues](https://github.com/nquo/dmd-save-repacker/issues).
