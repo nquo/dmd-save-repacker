@@ -4,6 +4,7 @@ import Button from 'primevue/button'
 import RawViewer from './RawViewer.vue'
 import VisualEditor from './VisualEditor.vue'
 import StatusPage from './StatusPage.vue'
+import { version } from '../package.json'
 
 interface Session {
   id: string
@@ -234,7 +235,7 @@ onUnmounted(() => {
       </template>
     </main>
     <footer class="app-footer">
-      <span>Version 1.0</span>
+      <span>Version {{ version }}</span>
       <a href="https://github.com/nquo/dmd-save-repacker" target="_blank" rel="noopener noreferrer">GitHub</a>
     </footer>
   </div>
